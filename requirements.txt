@@ -1,0 +1,16 @@
+# Pinned to the environment the saved models were created in
+# (Python 3.12, scikit-learn 1.5.1). The .joblib files only load with this
+# exact scikit-learn version. If you bump it, re-run the notebook and re-save the models.
+scikit-learn==1.5.1
+pandas>=2.2,<3
+numpy>=1.26,<2.1
+joblib>=1.4
+
+# App
+streamlit>=1.40
+
+# Only needed to run notebook/gamifiedML.ipynb
+# matplotlib
+# seaborn
+# scipy
+# jupyter
