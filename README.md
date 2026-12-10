@@ -27,6 +27,30 @@ Scores are on games the model never trained on. ROC-AUC: 0.5 = coin flip, 1.0 = 
 
 Default-threshold behaviour of the gradient boosting model on the random test set (1,776 games, 461 truly high): flags 38% of games, catches 77% of the good ones (recall 0.77), and about half of its flags are really good (precision 0.52).
 
+## Try the app
+
+A small Streamlit app sits on top of the saved models, so you can score a hypothetical game without opening the notebook.
+
+```bash
+pip install -r requirements.txt
+streamlit run src/app.py
+```
+
+Use **Python 3.12**: the saved models were created with scikit-learn 1.5.1, which `requirements.txt` pins.
+
+The app has three tabs:
+
+- **Predict**: pick a release year, genres, platforms, ESRB rating, website/achievements, and (optionally) studio size. Both final models score the game.
+- **Explore**: the share of highly rated games by era, number of genres, genre, platform and ESRB rating.
+- **How far to trust this**: the random-split vs time-split results and the main limitations.
+
+A few honest caveats about the Predict tab:
+
+- The number shown is a **model score, not a calibrated probability**. Both models were trained with `class_weight='balanced'`, so 0.5 is the decision line even though only 26% of the training games are highly rated.
+- On future games the models reach about 0.70 ROC-AUC, so treat the output as a rough lean, not a forecast.
+- Studio size is entered as a game count or estimated from known studios in `model_data.csv`; the raw per-studio counts are not in the repo.
+- The Metacritic and leakage experiments are notebook-only and are not part of the app.
+
 ## Key findings
 
 1. **Era dominates.** Older games rate higher (about 62% "high" for 2000 releases vs about 13% for 2016). This is largely survivorship bias: the old games still being rated are the remembered classics.
@@ -41,19 +65,27 @@ Default-threshold behaviour of the gradient boosting model on the random test se
 ```
 Gamified_ML/
 ├── data/
-│   ├── raw_data/game_info.csv          # original scrape (do not edit)
+│   ├── raw_data/game_info.csv          # original scrape (not in the repo, see data/raw_data/README.md)
 │   └── processed/model_data.csv        # output of Stage 2 (features + target)
 ├── models/
 │   ├── logreg_final.joblib
 │   └── gradboost_final.joblib
 ├── notebook/gamifiedML.ipynb           # all the work, in stage order
+├── src/
+│   ├── app.py                          # Streamlit app (entry point)
+│   ├── features.py                     # turns user inputs into the model's feature row
+│   ├── predict.py                      # loads the saved models and scores a game
+│   ├── data.py                         # helpers for the Explore charts
+│   ├── config.py                       # paths and constants
+│   └── selfcheck.py                    # checks features.py still matches the notebook
+├── requirements.txt
 └── README.md
 ```
 
 ## Reproduce
 
 1. Put `game_info.csv` in `data/raw_data/`.
-2. Install: `pip install pandas numpy matplotlib seaborn scikit-learn scipy joblib`
+2. Install: `pip install -r requirements.txt`, plus the notebook-only extras: `pip install matplotlib seaborn scipy jupyter`
 3. Run `notebook/gamifiedML.ipynb` top to bottom. Sections in order:
    1. Exploratory data analysis (EDA)
    2. Cleaning and feature building (saves `model_data.csv`)
@@ -63,7 +95,9 @@ Gamified_ML/
    6. Metacritic experiment
 4. Everything uses `random_state=42`, so results should match within about ±0.01.
 
-Saved `.joblib` models only reload with the same scikit-learn version they were saved with.
+Saved `.joblib` models only reload with the same scikit-learn version they were saved with (1.5.1, pinned in `requirements.txt`). If you re-save them with another version, update the pin.
+
+To check that the app's feature builder still matches the notebook, run `python -m src.selfcheck` from the repo root.
 
 ## Main decisions (and why)
 
@@ -92,4 +126,3 @@ Saved `.joblib` models only reload with the same scikit-learn version they were 
 - Only games with at least 10 user ratings are modelled (about 2% of the raw data), so results describe "games people bother to rate".
 - Associations, not causes.
 - Metadata cannot see game quality; residual errors are mostly indie standouts and retro near-misses.
-
